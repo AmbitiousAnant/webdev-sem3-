@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Student Library</title>
+    <style>
+        * { box-sizing: border-box; }
+        body { margin: 0; padding: 30px; font-family: Arial, sans-serif; background: #f3f6f8; }
+        h1 { text-align: center; color: #234b70; }
+        .library { display: grid; grid-template-columns: 1fr 300px; gap: 30px; max-width: 900px; margin: 30px auto; }
+        .entry { display: flex; flex-direction: column; align-items: center; justify-content: center; }
+        form { display: flex; flex-direction: column; gap: 10px; width: min(100%, 320px); }
+        input, button { padding: 10px; font-size: 15px; }
+        input { border: 1px solid #aaa; border-radius: 4px; }
+        button { border: 0; border-radius: 4px; background: #3478a8; color: white; cursor: pointer; }
+        button:hover { background: #245c83; }
+        .available { padding: 16px; background: white; border: 1px solid #ddd; border-radius: 6px; }
+        .available h2 { margin-top: 0; color: #234b70; }
+        #books { padding-left: 22px; }
+        #books li { margin-bottom: 14px; line-height: 1.5; }
+        #books button { margin: 5px 5px 0 0; padding: 6px 9px; }
+        @media (max-width: 650px) {
+            body { padding: 16px; }
+            .library { grid-template-columns: 1fr; }
+            .available { order: 2; }
+        }
+    </style>
+</head>
+<body>
+    <h1>Student Library</h1>
+    <div class="library">
+        <section class="entry">
+            <h2>Add a Book</h2>
+            <form id="book-form">
+                <input id="title" placeholder="Book title" required>
+                <input id="author" placeholder="Author" required>
+                <input id="category" placeholder="Category" required>
+                <button>Add Book</button>
+            </form>
+        </section>
+        <aside class="available">
+            <h2>Available Books</h2>
+            <form id="filter-form">
+                <input id="filter" placeholder="Filter books">
+                <button>Search</button>
+            </form>
+            <ul id="books"></ul>
+        </aside>
+    </div>
+
+    <script>
+        const form = document.getElementById('book-form');
+        const list = document.getElementById('books');
+
+        async function showBooks(filter = '') {
+            const response = await fetch('/books?filter=' + encodeURIComponent(filter));
+            const books = await response.json();
+            list.textContent = '';
+
+            books.forEach(book => {
+                const item = document.createElement('li');
+                item.textContent = `${book.title} - ${book.author} (${book.category}) `;
+
+                const edit = document.createElement('button');
+                edit.textContent = 'Edit';
+                edit.onclick = async () => {
+                    const title = prompt('Book title:', book.title);
+                    const author = prompt('Author:', book.author);
+                    const category = prompt('Category:', book.category);
+                    if (title === null || author === null || category === null) return;
+                    await fetch(`/books/${book.id}`, {
+                        method: 'PUT',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ title, author, category })
+                    });
+                    showBooks();
+                };
+
+                const remove = document.createElement('button');
+                remove.textContent = 'Delete';
+                remove.onclick = async () => {
+                    await fetch(`/books/${book.id}`, { method: 'DELETE' });
+                    showBooks();
+                };
+
+                item.append(edit, remove);
+                list.append(item);
+            });
+        }
+
+        form.onsubmit = async event => {
+            event.preventDefault();
+            await fetch('/books', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    title: document.getElementById('title').value,
+                    author: document.getElementById('author').value,
+                    category: document.getElementById('category').value
+                })
+            });
+            form.reset();
+            showBooks();
+        };
+
+        document.getElementById('filter-form').onsubmit = event => {
+            event.preventDefault();
+            showBooks(document.getElementById('filter').value);
+        };
+
+        showBooks();
+    </script>
+</body>
+</html>
