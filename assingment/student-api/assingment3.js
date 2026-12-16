@@ -2,22 +2,45 @@ const express = require('express');
 const app = express();
 const PORT = 3000;
 
-// Middleware to parse incoming JSON requests
+// Middleware to parse JSON request bodies
 app.use(express.json());
 
-// Sample in-memory data
+// In-memory data store
 let students = [
   { id: 1, name: 'Aarav Sharma', age: 20, course: 'Computer Science' },
   { id: 2, name: 'Priya Verma', age: 21, course: 'Data Science' },
   { id: 3, name: 'Rohan Mehta', age: 19, course: 'Mechanical Engineering' }
 ];
+let nextId = 4;
 
-// 1. GET all students
+// 1. CREATE a new student (POST)
+app.post('/api/students', (req, res) => {
+  const { name, age, course } = req.body || {};
+
+  if (!name || !age || !course) {
+    return res.status(400).json({ message: 'Name, age, and course are required' });
+  }
+
+  const newStudent = {
+    id: nextId++,
+    name,
+    age,
+    course
+  };
+
+  students.push(newStudent);
+  res.status(201).json({
+    message: 'Student created successfully',
+    student: newStudent
+  });
+});
+
+// 2. READ all students (GET)
 app.get('/api/students', (req, res) => {
   res.status(200).json(students);
 });
 
-// 2. GET a single student by ID
+// 3. READ a single student by ID (GET)
 app.get('/api/students/:id', (req, res) => {
   const id = parseInt(req.params.id);
   const student = students.find(s => s.id === id);
@@ -28,7 +51,7 @@ app.get('/api/students/:id', (req, res) => {
   res.status(200).json(student);
 });
 
-// 3. PUT (Edit) a student by ID
+// 4. UPDATE a student by ID (PUT)
 app.put('/api/students/:id', (req, res) => {
   const id = parseInt(req.params.id);
   const student = students.find(s => s.id === id);
@@ -37,11 +60,10 @@ app.put('/api/students/:id', (req, res) => {
     return res.status(404).json({ message: 'Student not found' });
   }
 
-  // Update only the fields provided in the request body
-  const { name, age, course } = req.body;
-  if (name) student.name = name;
-  if (age) student.age = age;
-  if (course) student.course = course;
+  const { name, age, course } = req.body || {};
+  if (name !== undefined) student.name = name;
+  if (age !== undefined) student.age = age;
+  if (course !== undefined) student.course = course;
 
   res.status(200).json({
     message: 'Student updated successfully',
@@ -49,7 +71,7 @@ app.put('/api/students/:id', (req, res) => {
   });
 });
 
-// 4. DELETE a student by ID
+// 5. DELETE a student by ID (DELETE)
 app.delete('/api/students/:id', (req, res) => {
   const id = parseInt(req.params.id);
   const index = students.findIndex(s => s.id === id);
